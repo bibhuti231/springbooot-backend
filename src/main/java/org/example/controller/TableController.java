@@ -1,72 +1,52 @@
 package org.example.controller;
 
-import org.example.dto.*;
+import org.example.dto.request.AddFieldRequest;
+import org.example.dto.request.TableCreationRequest;
+import org.example.dto.response.ApiResponse;
+import org.example.dto.response.TableSummaryResponse;
+import jakarta.validation.Valid;
 import org.example.service.SchemaService;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.dao.DataAccessException;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
-import java.util.NoSuchElementException;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/tables")
 public class TableController {
-    private final SchemaService schema;
-    @Value("${server.port}")
-    private int serverPort;
-    public TableController(SchemaService schema) { this.schema = schema; }
 
-    @GetMapping("/health")
-    public Map<String,Object> health() { return Map.of("status","UP","service","Spring Boot Postgres DataHub","port",serverPort); }
+    private final SchemaService schemaService;
 
-    @PostMapping("/tables")
-    public ResponseEntity<ApiResponse> create(@RequestBody TableCreationRequest request) {
-        schema.createTable(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse(true,"Table '"+request.tableName()+"' created successfully in PostgreSQL"));
+    public TableController(SchemaService schemaService) {
+        this.schemaService = schemaService;
     }
 
-    @GetMapping("/tables")
-    public List<TableSummaryResponse> list() { return schema.listTables(); }
-
-    @GetMapping("/tables/{tableName}")
-    public TableSummaryResponse get(@PathVariable String tableName) { return schema.getTable(tableName); }
-
-    @PostMapping("/tables/{tableName}/columns")
-    public ApiResponse addColumn(@PathVariable String tableName, @RequestBody AddFieldRequest request) {
-        schema.addField(tableName, request);
-        return new ApiResponse(true,"Field '"+request.name()+"' added to table '"+tableName+"'");
-    }
-}
-
-@RestControllerAdvice
-class ApiExceptionHandler {
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ApiResponse> badRequest(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(new ApiResponse(false,e.getMessage()));
-    }
-    @ExceptionHandler(NoSuchElementException.class)
-    public ResponseEntity<ApiResponse> notFound(NoSuchElementException e) {
-        return ResponseEntity.status(404).body(new ApiResponse(false,e.getMessage()));
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse createTable(@Valid @RequestBody TableCreationRequest request) {
+        schemaService.createTable(request);
+        return ApiResponse.ok("Table '" + request.tableName() + "' created successfully in PostgreSQL");
     }
 
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ApiResponse> invalidBody(HttpMessageNotReadableException e) {
-        return ResponseEntity.badRequest().body(new ApiResponse(false,"Invalid or malformed JSON request body"));
+    @GetMapping
+    public List<TableSummaryResponse> listTables() {
+        return schemaService.listTables();
     }
 
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ApiResponse> dataConflict(DataIntegrityViolationException e) {
-        return ResponseEntity.status(409).body(new ApiResponse(false,"The operation conflicts with an existing value or database constraint"));
+    @GetMapping("/{tableName}")
+    public TableSummaryResponse getTable(@PathVariable String tableName) {
+        return schemaService.getTable(tableName);
     }
 
-    @ExceptionHandler(DataAccessException.class)
-    public ResponseEntity<ApiResponse> databaseError(DataAccessException e) {
-        return ResponseEntity.status(500).body(new ApiResponse(false,"Database operation failed; verify the table, fields, values, and database connection"));
+    @PostMapping("/{tableName}/columns")
+    public ApiResponse addField(@PathVariable String tableName, @Valid @RequestBody AddFieldRequest request) {
+        schemaService.addField(tableName, request);
+        return ApiResponse.ok("Field '" + request.name() + "' added to table '" + tableName + "'");
     }
 }

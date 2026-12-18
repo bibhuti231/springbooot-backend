@@ -1,4 +1,6 @@
-package org.example.dto;
+package org.example.dto.response;
+
+import org.example.dto.ColumnDefinition;
 
 import java.time.OffsetDateTime;
 import java.util.List;
