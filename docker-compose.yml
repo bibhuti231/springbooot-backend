@@ -1,0 +1,22 @@
+# Personal learning stack - isolated from the company Docker setup.
+#   Start:  docker compose up -d      (run in this folder)
+#   Stop:   docker compose down       (keeps realm/clients/users in the volume)
+# Unique project, container and volume names so nothing clashes with company containers.
+name: learning-stack
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    container_name: learning-keycloak
+    command: start-dev
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - "18080:8080"   # host 18080 -> container 8080 (company stack keeps host 8080)
+    volumes:
+      - learning-keycloak-data:/opt/keycloak/data
+    restart: "no"
+
+volumes:
+  learning-keycloak-data:

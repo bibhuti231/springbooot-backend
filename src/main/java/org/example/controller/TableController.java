@@ -2,6 +2,7 @@ package org.example.controller;
 
 import org.example.dto.*;
 import org.example.service.SchemaService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,10 +18,12 @@ import java.util.NoSuchElementException;
 @RequestMapping("/api")
 public class TableController {
     private final SchemaService schema;
+    @Value("${server.port}")
+    private int serverPort;
     public TableController(SchemaService schema) { this.schema = schema; }
 
     @GetMapping("/health")
-    public Map<String,Object> health() { return Map.of("status","UP","service","Spring Boot Postgres DataHub","port",8081); }
+    public Map<String,Object> health() { return Map.of("status","UP","service","Spring Boot Postgres DataHub","port",serverPort); }
 
     @PostMapping("/tables")
     public ResponseEntity<ApiResponse> create(@RequestBody TableCreationRequest request) {
